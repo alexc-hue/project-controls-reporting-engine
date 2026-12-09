@@ -4,6 +4,21 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers
 follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.4] - 2026-12-10
+
+Correction release. One sentence in the integrated report changed; no number or score changed.
+
+### Changed
+
+- The risk observation said R01's mitigation had closed. The risk register never marks R01 Closed:
+  it stays Mitigating at the higher rating and then drops out. The sentence in the console report and
+  `assets/report.md`, and the matching README line, now say what the data shows.
+- Re-vendored the engines from project-controls-dashboard 1.2.3, change-control-register 1.2.3,
+  risk-trend-tracker 1.2.2 and schedule-health-analyzer 1.2.3 (docstrings and comments only).
+- `apply_chrome()`'s docstring no longer says it sets gridlines, and the `chart_style.py` header no
+  longer gives an out-of-date repo count. The chart core test pins the new fingerprint.
+- Tidied comments, docstrings and the benchmark description.
+
 ## [1.2.3] - 2026-11-27
 
 Maintenance release. No number changed; only the name of the fictional sample programme.
@@ -102,6 +117,7 @@ Checks and tests only. The tool's output is unchanged.
 
 First tagged release, marking the state of the repo before this changelog started. Runs the EVM, schedule health, change control and risk trend engines against one shared programme and composes a single integrated status report. Includes the fixes from code review, a pytest suite and CI.
 
+[1.2.4]: https://github.com/alexc-hue/project-controls-reporting-engine/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/alexc-hue/project-controls-reporting-engine/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/alexc-hue/project-controls-reporting-engine/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/alexc-hue/project-controls-reporting-engine/compare/v1.2.0...v1.2.1

@@ -1,12 +1,10 @@
 """Tests for reporting_engine.py.
 
-Unlike the four standalone tools, this repo's engines/ are vendored copies
-of already-tested logic, so a full duplicate test suite isn't the highest-
-leverage use of effort here. This covers: _run_engine's error-wrapping (the
-fix that turns a raw FileNotFoundError/KeyError traceback into a clear, named
-SystemExit), _integrated_observations' composed narrative sentences, and one
-smoke test per engine wrapper against the repo's own sample data (confirming
-each still returns the expected dict shape).
+engines/ holds vendored copies of modules tested in their own repos, so this
+file covers what is specific to this repo: _run_engine's error wrapping (a
+missing file or column becomes a clear, named SystemExit), the composed
+observation sentences, and one smoke test per engine wrapper against the sample
+data.
 """
 
 from __future__ import annotations

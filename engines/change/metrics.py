@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import pandas as pd
 
-STALE_PENDING_DAYS = 30  # a pending change open longer than this gets flagged
+# A pending change open longer than this gets flagged. 30 days is the author's
+# assumption; set it to your own change review cycle.
+STALE_PENDING_DAYS = 30
 
 # The statuses this tool counts. Matching ignores case and surrounding
 # whitespace; any other status is kept as written.
@@ -54,10 +56,6 @@ def add_cycle_and_aging(changes: pd.DataFrame, status_date: str) -> pd.DataFrame
     df["status"] = normalise_status(df["status"])
     status_dt = pd.Timestamp(status_date)
 
-    # See _is_decided() above: a change is "decided" when it has an actual
-    # decision date, not merely whenever its status isn't "Pending" (which
-    # would also catch e.g. "Cancelled"/"On Hold" and leave cycle_days as NaN
-    # for those rows).
     decided = _is_decided(df)
     # Float NaN, not pd.NA, for "no value": pd.NA would make these object
     # columns, which compare and sum through slower, NA-rule-dependent paths.

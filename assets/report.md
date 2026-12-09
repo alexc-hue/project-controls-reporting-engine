@@ -16,6 +16,6 @@ One root cause is visible independently across all four disciplines: the compres
 
 - **Schedule:** that single activity is the reason for the programme's entire 30-day slip, and 66.7% of activities are now critical or near-critical as a direct result.
 - **Cost:** CPI has fallen to 0.91 over the same window the delay unfolded, and $57,000 of the approved change impact (-5 net days) is the cost of responding to it, chiefly the expedited air-freight change that clawed back schedule at a cost.
-- **Risk:** the procurement-capacity risk (R01) was already flagged and escalating months before the delay materialized, and its mitigation closed after the risk had already converted into an actual schedule hit, a live example of exactly what a risk register tracked as a trend is supposed to catch, and a single snapshot would have missed.
+- **Risk:** the procurement-capacity risk (R01) was flagged in March and had escalated by April, before the rotor missed its baseline date. It was still at the higher rating in May, after its mitigation due date, and then left the register without being marked Closed. A register tracked as a trend shows that; a single snapshot would not.
 
 No new predictive model. The same four independent computations, run against the same programme, agreeing with each other.

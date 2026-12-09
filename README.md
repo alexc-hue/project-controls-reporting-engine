@@ -50,7 +50,7 @@ single root cause, a long-lead compressor rotor procurement delay, is
 traceable independently through all four tools: it drives the schedule's
 30-day slip, shows up in the EVM cost variance from the resulting expedited
 freight, appears as the change register's largest approved cost item, and
-was already flagged as an escalating risk months before it happened.
+was flagged as an escalating risk before the rotor missed its baseline date.
 
 ## Implementation
 

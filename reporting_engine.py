@@ -32,7 +32,7 @@ from engines.schedule import metrics as sched_metrics
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 ASSETS_DIR = os.path.join(os.path.dirname(__file__), "assets")
 
-# Edit these to match your own programme -- see README ("point this at your
+# Edit these to match your own programme: see README ("point this at your
 # own data"). They aren't read from the CSVs: BAC/PROJECT_START/STATUS_DATE
 # are this fictional programme's assumptions, and swapping in your own CSVs
 # without also updating these will compute a real programme against the
@@ -117,16 +117,14 @@ class IntegratedObservations(NamedTuple):
     risk: str
 
 
-# Fixed narrative, not computed from any run's data: this programme's risk
-# register genuinely did flag R01 (procurement capacity) well before the
-# delay landed, so this observation doesn't need to be dynamic the way the
-# schedule/cost ones do.
+# Fixed narrative, not computed. It describes R01 (procurement capacity) in
+# data/risk_snapshots.csv, so update it if that data changes.
 RISK_OBSERVATION = (
-    "the procurement-capacity risk (R01) was already flagged and "
-    "escalating months before the delay materialized, and its mitigation "
-    "closed after the risk had already converted into an actual schedule "
-    "hit, a live example of exactly what a risk register tracked as a trend "
-    "is supposed to catch, and a single snapshot would have missed."
+    "the procurement-capacity risk (R01) was flagged in March and had "
+    "escalated by April, before the rotor missed its baseline date. It was "
+    "still at the higher rating in May, after its mitigation due date, and "
+    "then left the register without being marked Closed. A register tracked "
+    "as a trend shows that; a single snapshot would not."
 )
 
 
@@ -136,9 +134,7 @@ def _forecast_str(forecast_finish) -> str:
 
 def _integrated_observations(dash_summary: dict, sched_score: dict, chg_stats: dict) -> IntegratedObservations:
     """The schedule/cost observation sentences, shared by the console report
-    and the markdown writer so they can't drift out of sync with each other
-    -- they had drifted before, when the markdown version silently dropped a
-    clause the console version kept."""
+    and the markdown writer so they can't drift out of sync with each other."""
     schedule_obs = (
         f"that single activity is the reason for the programme's entire "
         f"{sched_score['slip_days']}-day slip, and {sched_score['pct_activities_critical_or_near']}% "

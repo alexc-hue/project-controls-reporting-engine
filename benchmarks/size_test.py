@@ -1,10 +1,12 @@
 """Size test for project-controls-reporting-engine: run by hand, not part of CI or the test suite.
 
-Builds the sample programme plus generated activities, changes and risks up to the given size per register at each size, runs `reporting_engine.py` end to end on it in a fresh
-Python process, and prints the wall time and peak memory. Everything runs in
-a temporary copy of the repo, so assets/ and data/ here are never touched.
-Inputs are generated with fixed seeds: the same size always gives the same
-files.
+At each size, pads the sample programme with generated activities, change and
+risk registers of that many rows, risk snapshots for a third as many risks and
+a tenth as many milestones, then runs `reporting_engine.py` end to end on them
+in a fresh Python process and prints the wall time and peak memory. Everything
+runs in a temporary copy of the repo, so assets/ and data/ here are never
+touched. Inputs are generated with fixed seeds: the same size always gives the
+same files.
 
     python benchmarks/size_test.py
     python benchmarks/size_test.py --sizes 100 1000
