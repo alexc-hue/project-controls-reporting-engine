@@ -4,6 +4,16 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers
 follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.5] - 2026-12-10
+
+Documentation release: README wording only. No code or output changed.
+
+### Fixed
+
+- The README no longer says the chart-style/formatting layer is "shared with the other five repos".
+  The chart style is in more repos than that and the formatting helper in fewer, so no count is
+  given.
+
 ## [1.2.4] - 2026-12-10
 
 Correction release. One sentence in the integrated report changed; no number or score changed.
@@ -117,6 +127,7 @@ Checks and tests only. The tool's output is unchanged.
 
 First tagged release, marking the state of the repo before this changelog started. Runs the EVM, schedule health, change control and risk trend engines against one shared programme and composes a single integrated status report. Includes the fixes from code review, a pytest suite and CI.
 
+[1.2.5]: https://github.com/alexc-hue/project-controls-reporting-engine/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/alexc-hue/project-controls-reporting-engine/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/alexc-hue/project-controls-reporting-engine/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/alexc-hue/project-controls-reporting-engine/compare/v1.2.1...v1.2.2
