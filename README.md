@@ -76,7 +76,7 @@ Thornmere LNG Compressor Station Retrofit, as of 2026-08-01
 ====================================================================
 
 COST / EVM (dashboard engine)
-  SPI 0.85  CPI 0.91  EAC $2,637,363  VAC -$237,363
+  SPI 0.85  CPI 0.91  EAC (original scope) $2,637,363  VAC -$237,363
   SPI-based forecast finish: 2026-09-10   Revised budget (BAC + approved changes): $2,457,000
 
 SCHEDULE (schedule health engine)

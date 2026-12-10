@@ -4,6 +4,19 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers
 follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.6] - 2026-12-10
+
+Wording release. Two lines of the integrated report changed; no number or score changed.
+
+### Changed
+
+- The EVM line in the console report and `assets/report.md` now reads "EAC (original scope)". The
+  EAC is BAC/CPI on the original budget and is printed next to the revised budget that includes
+  approved changes; the label keeps the two from being read as the same basis.
+- The schedule observation no longer says 66.7% of activities are critical or near-critical "as a
+  direct result" of the rotor delay. That share counts finished activities too, so the sentence now
+  states it as a share of the current schedule, finished activities included.
+
 ## [1.2.5] - 2026-12-10
 
 Documentation release: README wording only. No code or output changed.
@@ -127,6 +140,7 @@ Checks and tests only. The tool's output is unchanged.
 
 First tagged release, marking the state of the repo before this changelog started. Runs the EVM, schedule health, change control and risk trend engines against one shared programme and composes a single integrated status report. Includes the fixes from code review, a pytest suite and CI.
 
+[1.2.6]: https://github.com/alexc-hue/project-controls-reporting-engine/compare/v1.2.5...v1.2.6
 [1.2.5]: https://github.com/alexc-hue/project-controls-reporting-engine/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/alexc-hue/project-controls-reporting-engine/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/alexc-hue/project-controls-reporting-engine/compare/v1.2.2...v1.2.3

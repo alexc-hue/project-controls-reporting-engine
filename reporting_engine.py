@@ -138,7 +138,8 @@ def _integrated_observations(dash_summary: dict, sched_score: dict, chg_stats: d
     schedule_obs = (
         f"that single activity is the reason for the programme's entire "
         f"{sched_score['slip_days']}-day slip, and {sched_score['pct_activities_critical_or_near']}% "
-        f"of activities are now critical or near-critical as a direct result."
+        f"of activities, finished ones included, are critical or near-critical in the "
+        f"current schedule."
     )
     cost_obs = (
         f"CPI has fallen to {dash_summary['cpi']:.2f} over the same window the delay "
@@ -162,7 +163,7 @@ def print_report(dash: dict, sched: dict, chg: dict, rsk: dict, obs: IntegratedO
     forecast_str = _forecast_str(forecast_finish)
 
     print("COST / EVM (dashboard engine)")
-    print(f"  SPI {dash_summary['spi']:.2f}  CPI {dash_summary['cpi']:.2f}  EAC {money(dash_summary['eac'])}  "
+    print(f"  SPI {dash_summary['spi']:.2f}  CPI {dash_summary['cpi']:.2f}  EAC (original scope) {money(dash_summary['eac'])}  "
           f"VAC {money(dash_summary['vac'])}")
     print(f"  SPI-based forecast finish: {forecast_str}   "
           f"Revised budget (BAC + approved changes): {money(change_summary['revised_budget'])}")
@@ -273,7 +274,7 @@ def write_report_markdown(dash: dict, sched: dict, chg: dict, rsk: dict, obs: In
         "",
         "| Discipline | Headline |",
         "|---|---|",
-        f"| Cost / EVM | SPI {dash_summary['spi']:.2f}, CPI {dash_summary['cpi']:.2f}, EAC {money(dash_summary['eac'])} |",
+        f"| Cost / EVM | SPI {dash_summary['spi']:.2f}, CPI {dash_summary['cpi']:.2f}, EAC (original scope) {money(dash_summary['eac'])} |",
         f"| Forecast (SPI-based) | Finish {forecast_str}, revised budget {money(change_summary['revised_budget'])} |",
         f"| Schedule | Health Score {sched_score['total_score']}/100, slip {sched_score['slip_days']:+d}d |",
         f"| Change Control | Approved {money(chg_stats['approved_cost_impact'])} ({chg_stats['approved_schedule_days']:+d}d) |",
