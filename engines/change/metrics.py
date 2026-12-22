@@ -46,13 +46,59 @@ def _is_decided(df: pd.DataFrame) -> pd.Series:
 
 
 def load_change_log(path: str) -> pd.DataFrame:
-    df = pd.read_csv(path, parse_dates=["date_raised", "date_decided"])
+    df = pd.read_csv(path, dtype={"change_id": str}, parse_dates=["date_raised", "date_decided"])
     df["status"] = normalise_status(df["status"])
     return df.sort_values("date_raised").reset_index(drop=True)
 
 
-def add_cycle_and_aging(changes: pd.DataFrame, status_date: str) -> pd.DataFrame:
+def _after(changes: pd.DataFrame, status_date: str) -> tuple[pd.Series, pd.Series]:
+    """Which changes were raised after the status date, and which were raised
+    by then but decided after it."""
+    status_dt = pd.Timestamp(status_date)
+    raised_later = changes["date_raised"] > status_dt
+    return raised_later, (changes["date_decided"] > status_dt) & ~raised_later
+
+
+def as_of(changes: pd.DataFrame, status_date: str) -> pd.DataFrame:
+    """The log as it stood on the status date.
+
+    A change raised after that date is left out. One decided after it had not
+    been decided yet, so it is pending, with no decision date.
+    """
+    raised_later, decided_later = _after(changes, status_date)
     df = changes.copy()
+    df.loc[decided_later, "status"] = "Pending"
+    df.loc[decided_later, "date_decided"] = pd.NaT
+    return df[~raised_later].reset_index(drop=True)
+
+
+def data_notes(changes: pd.DataFrame, status_date: str) -> list[str]:
+    """What the report left out, changed or couldn't count, one line for each,
+    naming the changes. `changes` is the log as loaded, before as_of()."""
+    raised_later, decided_later = _after(changes, status_date)
+    log = as_of(changes, status_date)
+    status = normalise_status(log["status"])
+    checks = [
+        (changes[raised_later], "raised after the status date, left out"),
+        (changes[decided_later], "decided after the status date, counted as pending"),
+        (log[~status.isin(STATUSES)], "with a status other than Pending, Approved or Rejected, not in those totals"),
+        (log[(status == "Pending") & log["date_raised"].isna()], "pending with no raised date, so days open are unknown"),
+        (log[log["cost_impact"].isna()], "with no cost impact recorded, counted as $0"),
+        (log[log["schedule_impact_days"].isna()], "with no schedule impact recorded, counted as 0 days"),
+    ]
+    notes = []
+    for rows, text in checks:
+        if len(rows):
+            ids = ["(no id)" if pd.isna(i) else str(i) for i in rows["change_id"]]
+            more = f" and {len(ids) - 5} more" if len(ids) > 5 else ""
+            notes.append(f"{len(ids)} change(s) {text} ({', '.join(ids[:5])}{more})")
+    return notes
+
+
+def add_cycle_and_aging(changes: pd.DataFrame, status_date: str) -> pd.DataFrame:
+    """The log as of the status date (see as_of), with days to decide, days
+    open and the stale flag."""
+    df = as_of(changes, status_date)
     df["status"] = normalise_status(df["status"])
     status_dt = pd.Timestamp(status_date)
 
@@ -70,10 +116,13 @@ def add_cycle_and_aging(changes: pd.DataFrame, status_date: str) -> pd.DataFrame
 
 
 def cumulative_impact(changes: pd.DataFrame) -> pd.DataFrame:
-    """Approved changes only, ordered by decision date, with running totals."""
+    """Approved changes only, ordered by decision date, with running totals.
+
+    The schedule total is a sum of each change's own estimate, not a time
+    impact analysis. A blank impact adds nothing (see data_notes)."""
     approved = changes[normalise_status(changes["status"]) == "Approved"].sort_values("date_decided").copy()
-    approved["cum_cost"] = approved["cost_impact"].cumsum()
-    approved["cum_schedule_days"] = approved["schedule_impact_days"].cumsum()
+    approved["cum_cost"] = approved["cost_impact"].fillna(0).cumsum()
+    approved["cum_schedule_days"] = approved["schedule_impact_days"].fillna(0).cumsum()
     return approved
 
 
@@ -108,7 +157,7 @@ def summary_stats(changes: pd.DataFrame) -> dict:
         "approval_rate_pct": round(approval_rate, 1) if pd.notna(approval_rate) else None,
         "avg_cycle_days": round(avg_cycle_days, 1) if pd.notna(avg_cycle_days) else None,
         "approved_cost_impact": approved["cost_impact"].sum(),
-        "approved_schedule_days": int(approved["schedule_impact_days"].sum()),
+        "approved_schedule_days": int(round(approved["schedule_impact_days"].sum())),
         "pending_cost_exposure": pending["cost_impact"].sum(),
-        "pending_schedule_exposure_days": int(pending["schedule_impact_days"].sum()),
+        "pending_schedule_exposure_days": int(round(pending["schedule_impact_days"].sum())),
     }

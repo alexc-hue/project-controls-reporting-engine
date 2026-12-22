@@ -120,6 +120,10 @@ all computed from the same sample programme.
   pending, are not in it, so CPI and EAC don't include the air freight.
 - The change days (-5) are a plain sum of each change's own estimate, not a
   time impact analysis. The 30-day slip comes from the schedule network.
+- The revised budget comes from `data/change_register.csv`, which has no
+  decision dates. If `data/change_log.csv` has a decision after the status
+  date, the report counts that change as pending and says so, but the
+  revised budget still follows the register. Keep the two files in step.
 - The risk tracker's 0-100 trajectory score isn't shown. It needs risks that
   are open in both the first and latest snapshots, and this programme has none
   left: all three open risks were raised later.

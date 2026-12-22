@@ -9,6 +9,8 @@ tests/test_sample_data.py checks the sample data and the commentary agree.
 
 from __future__ import annotations
 
+import shutil
+
 import pandas as pd
 import pytest
 
@@ -83,7 +85,7 @@ def test_run_schedule_engine_smoke():
 
 def test_run_change_engine_smoke():
     result = engine.run_change_engine()
-    assert set(result.keys()) == {"changes", "cum", "stats"}
+    assert set(result.keys()) == {"changes", "cum", "stats", "notes"}
     assert "approval_rate_pct" in result["stats"]
 
 
@@ -122,3 +124,25 @@ def test_dashboard_forecast_uses_the_baseline_cpm_finish():
     later = engine.run_dashboard_engine(baseline_finish + pd.Timedelta(days=30))
     assert later["forecast_finish"] > dash["forecast_finish"]
     assert not hasattr(engine, "PLANNED_FINISH")
+
+
+# --- 1.3.1 -------------------------------------------------------------------
+
+def test_a_change_approved_after_the_status_date_is_pending_and_named(monkeypatch, tmp_path, capsys):
+    """It used to count as approved in a report dated before the approval."""
+    data = tmp_path / "data"
+    shutil.copytree(engine.DATA_DIR, data)
+    with open(data / "change_log.csv", "a", encoding="utf-8") as f:
+        f.write("CH06,Late approval,Scope,50000,10,2026-07-20,Approved,2026-08-10\n")
+    monkeypatch.setattr(engine, "DATA_DIR", str(data))
+    monkeypatch.setattr(engine, "ASSETS_DIR", str(tmp_path))
+    engine.main()
+    out = capsys.readouterr().out
+    note = "1 change(s) decided after the status date, counted as pending (CH06)"
+    assert "Approved: $57,000" in out and "Pending: $72,000" in out
+    assert note in out
+    assert note in (tmp_path / "report.md").read_text(encoding="utf-8")
+
+
+def test_the_sample_change_log_needs_no_data_notes():
+    assert engine.run_change_engine()["notes"] == []

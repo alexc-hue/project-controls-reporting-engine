@@ -4,6 +4,23 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers
 follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-23
+
+No figure in the sample report changed.
+
+### Fixed
+
+- `engines/change/metrics.py` is updated to change-control-register 1.3.0. A change raised after the
+  status date is left out, and one decided after it counts as pending. A blank cell in the change log no
+  longer affects a figure without a note. The report prints these notes under Change Control.
+- `engines/schedule/metrics.py` is updated to schedule-health-analyzer 1.3.0, so activity IDs can be
+  plain numbers.
+
+### Changed
+
+- Limitations now says that the revised budget follows `change_register.csv`, which has no decision
+  dates.
+
 ## [1.3.0] - 2026-12-22
 
 The risk figures and the commentary changed. The cost, schedule and change figures did not.

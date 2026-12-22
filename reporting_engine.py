@@ -75,7 +75,7 @@ def run_change_engine():
     changes = chg_metrics.add_cycle_and_aging(raw, STATUS_DATE)
     cum = chg_metrics.cumulative_impact(changes)
     stats = chg_metrics.summary_stats(changes)
-    return {"changes": changes, "cum": cum, "stats": stats}
+    return {"changes": changes, "cum": cum, "stats": stats, "notes": chg_metrics.data_notes(raw, STATUS_DATE)}
 
 
 def run_risk_engine():
@@ -177,6 +177,8 @@ def print_report(dash: dict, sched: dict, chg: dict, rsk: dict, commentary: list
           f"({chg_stats['approved_schedule_days']:+d}d, sum of individual estimates)   "
           f"Pending: {money(chg_stats['pending_cost_exposure'])}   "
           f"Stale pending: {chg_stats['stale_pending_count']}")
+    for note in chg["notes"]:
+        print(f"  Data quality: {note}")
     print()
     print("RISK (risk trend engine)")
     print(f"  Open exposure: {risk_score['first_total_exposure']} -> {risk_score['last_total_exposure']} "
@@ -301,6 +303,8 @@ def write_report_markdown(dash: dict, sched: dict, chg: dict, rsk: dict, comment
         f"effective |",
         "",
     ]
+    for note in chg["notes"]:
+        lines += [f"**Change log, data quality:** {note}", ""]
     if commentary:
         lines += ["## Commentary", "", f"*{COMMENTARY_NOTE}*", ""]
         lines += [f"- **{label}:** {text}" for label, text in commentary]
