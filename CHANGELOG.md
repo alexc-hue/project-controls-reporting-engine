@@ -4,6 +4,48 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers
 follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-22
+
+The risk figures and the commentary changed. The cost, schedule and change figures did not.
+
+| | 1.2.6 | 1.3.0 |
+|---|---|---|
+| Risk headline | Trajectory score 83.3/100, exposure +0.0% | Open exposure 18 to 30 (+66.7%) |
+| Effective mitigations | 2 of 3 | 0 of 1 |
+| Open risks | 5 | 3 |
+| Approved changes put down to the rotor delay | $57,000 | $35,000 |
+
+### Fixed
+
+- Risk data. R02 (freight customs delay) and R05 (freight cost overrun) were still open on 1 August,
+  although the rotor arrived on 9 June. They close at the July review. R01 (vendor capacity) was
+  closed in the register but never in the snapshots; it closes at the June review, after the rotor
+  missed its date. R06 now covers commissioning as well as installation, which is finished.
+- The headline risk score rested on one risk, and both "effective" mitigations belonged to risks that
+  had already passed. The report now leads with open exposure and says how many risks are new.
+- The report said all $57,000 of approved changes was the cost of responding to the rotor delay. The
+  air freight is $35,000 of that. A $22,000 standby claim that also comes from the delay is pending.
+- The report and README put the cost variance down to the rotor delay. Cost was already $40,000 over
+  before the rotor's baseline date, and change costs are held outside actual cost.
+- The root cause was fixed text in the code, so it was printed about any data: with the rotor on time
+  it still said "+30 days" and "entire 0-day slip". It is now in `data/commentary.txt`, labelled as
+  written by hand, and left out if the file is removed. Tests check the figures it quotes.
+- The chart's cost panel plotted month-end figures on the 1st and had no currency on its axis. The
+  schedule panel had no activity names.
+
+### Changed
+
+- Sample changes are numbered in the order they were raised. The air freight is CH03 (was CH01), the
+  structural steel CH01 (was CH02) and the scope reduction CH02 (was CH03).
+- The schedule line gives the forecast finish, and the SPI-based finish is labelled a cross-check.
+- The approved change days are labelled as a sum of individual estimates.
+- `engines/risk/metrics.py` is updated to risk-trend-tracker 1.3.0, which stops counting closed risks.
+- The README lists one data center practice model, since the second is now archived.
+
+### Added
+
+- `tests/test_sample_data.py` checks the sample files against each other and against the commentary.
+
 ## [1.2.6] - 2026-12-10
 
 Wording release. Two lines of the integrated report changed; no number or score changed.

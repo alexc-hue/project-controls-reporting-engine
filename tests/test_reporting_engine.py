@@ -2,9 +2,9 @@
 
 engines/ holds vendored copies of modules tested in their own repos, so this
 file covers what is specific to this repo: _run_engine's error wrapping (a
-missing file or column becomes a clear, named SystemExit), the composed
-observation sentences, and one smoke test per engine wrapper against the sample
-data.
+missing file or column becomes a clear, named SystemExit), the hand-written
+commentary, and one smoke test per engine wrapper against the sample data.
+tests/test_sample_data.py checks the sample data and the commentary agree.
 """
 
 from __future__ import annotations
@@ -43,20 +43,26 @@ def test_run_engine_wraps_key_error_as_named_system_exit():
     assert "earned_value_cum" in message
 
 
-# --- _integrated_observations -----------------------------------------------
+# --- commentary -------------------------------------------------------------
 
-def test_integrated_observations_composes_expected_sentences():
-    dash_summary = {"cpi": 0.87}
-    sched_score = {"slip_days": 30, "pct_activities_critical_or_near": 40.0}
-    chg_stats = {"approved_cost_impact": 53000, "approved_schedule_days": -10}
+def test_commentary_is_read_as_labelled_paragraphs(monkeypatch, tmp_path):
+    monkeypatch.setattr(engine, "DATA_DIR", str(tmp_path))
+    (tmp_path / "commentary.txt").write_text(
+        "# a comment\n\nCost: over by $10: see log\nno label here\n", encoding="utf-8")
+    assert engine.load_commentary() == [("Cost", "over by $10: see log"), ("Note", "no label here")]
 
-    obs = engine._integrated_observations(dash_summary, sched_score, chg_stats)
 
-    assert "30-day slip" in obs.schedule
-    assert "40.0%" in obs.schedule
-    assert "0.87" in obs.cost
-    assert "-10" in obs.cost or "-10 net days" in obs.cost
-    assert obs.risk == engine.RISK_OBSERVATION
+def test_no_commentary_file_means_no_commentary_section(monkeypatch, tmp_path, capsys):
+    """The root cause used to be fixed text in the code: with the rotor on time
+    the report still blamed it for "+30 days" and an "entire 0-day slip"."""
+    monkeypatch.setattr(engine, "ASSETS_DIR", str(tmp_path))
+    monkeypatch.setattr(engine, "COMMENTARY_FILE", "not-there.txt")
+    engine.main()
+    out = capsys.readouterr().out
+    report = (tmp_path / "report.md").read_text(encoding="utf-8")
+    for text in (out, report):
+        assert "Written by hand" not in text
+        assert "rotor" not in text.lower()
 
 
 # --- smoke tests: each engine wrapper against the repo's own sample data ---
@@ -83,7 +89,7 @@ def test_run_change_engine_smoke():
 
 def test_run_risk_engine_smoke():
     result = engine.run_risk_engine()
-    assert set(result.keys()) == {"exposure_trend", "trajectory", "effectiveness", "score"}
+    assert set(result.keys()) == {"exposure_trend", "trajectory", "effectiveness", "score", "counts"}
     assert "total_score" in result["score"]
 
 

@@ -1,0 +1,9 @@
+# Written by hand about the sample programme in this folder. Nothing here is
+# computed. Rewrite it, or delete this file, when you swap in your own data.
+# One paragraph per line, as "Label: text". Lines starting with # are skipped.
+
+Summary: The compressor rotor arrived on 9 June, 30 days late. That explains the schedule slip, the largest approved change and the risk that was climbing beforehand. It does not explain the cost overrun.
+Schedule: Rotor procurement (P1) took 100 days against a baseline of 70. It sits on the critical path, so the programme finishes 30 days late, on 2 September. SPI is down to 0.85, and most of the shortfall built up in May and June, when the skid should have been going in.
+Cost: CPI is 0.91, a $180,000 overrun on the original scope. Cost was already $40,000 over at the end of April, before the rotor's baseline delivery date of 10 May, so the delay did not start it. The air freight is not in this figure either, because change costs are held outside actual cost. Nothing in this data shows the cause, so it needs its own review.
+Change: Air freight for the rotor (CH03, $35,000) is the largest of the four approved changes and the only one made in response to the delay. The contractor's standby claim (CH05, $22,000) also comes from it and is still pending. The other three approved changes net to $22,000 and have other causes.
+Risk: The rotor vendor's capacity (R01) was raised in March at a score of 12 and was at 20 by April, before the rotor missed its date. It was still at 20 in May, after its mitigation was due, and was closed in June because it had happened. The two freight risks (R02 and R05) closed once the rotor was on site. The three risks open now were raised in June and July and concern the work still to do.

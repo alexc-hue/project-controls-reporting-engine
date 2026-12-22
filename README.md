@@ -14,10 +14,9 @@ The project-controls toolkit is six tools:
 [risk-trend-tracker](https://github.com/alexc-hue/risk-trend-tracker),
 **project-controls-reporting-engine** (this repo),
 [recovery-scenario-planner](https://github.com/alexc-hue/recovery-scenario-planner).
-Two separate practice models apply the same methods to data center
+A separate practice model applies the same methods to data center
 delivery, on synthetic data:
-[commissioning-readiness-gate](https://github.com/alexc-hue/commissioning-readiness-gate),
-[facility-status-digital-twin](https://github.com/alexc-hue/facility-status-digital-twin).
+[commissioning-readiness-gate](https://github.com/alexc-hue/commissioning-readiness-gate).
 
 ![Integrated summary](assets/integrated_summary.png)
 
@@ -38,19 +37,21 @@ underlying problem seen from four angles.
   `engines/`, see Implementation) and run all four against **one shared
   fictional programme** instead of each tool's own separate demo scenario.
 - Print a consolidated status report: EVM headline, Schedule Health Score,
-  change control summary, and Risk Trajectory Score, side by side.
-- Add one "Integrated Observations" section that states, in plain language,
-  what the four independent computations agree on, without introducing any
-  new predictive or causal model. It's factual juxtaposition of real
-  computed numbers, not a forecast of how one discipline's number causes
-  another's.
+  change control summary, and open risk exposure, side by side.
+- Print a commentary under the figures that says what the four results have in
+  common and what they don't. It is written by hand, in
+  `data/commentary.txt`, and labelled that way in the report. The tests check
+  the figures it quotes against what the engines compute.
 
-The sample programme is a fictional LNG compressor station retrofit where a
-single root cause, a long-lead compressor rotor procurement delay, is
-traceable independently through all four tools: it drives the schedule's
-30-day slip, shows up in the EVM cost variance from the resulting expedited
-freight, appears as the change register's largest approved cost item, and
-was flagged as an escalating risk before the rotor missed its baseline date.
+The sample programme is a fictional LNG compressor station retrofit where the
+compressor rotor arrives 30 days late. That delay can be followed through three
+of the four tools: it drives the schedule's 30-day slip and most of the drop in
+SPI, it led to the change register's largest approved cost item (air freight),
+and the risk behind it was escalating before the rotor missed its baseline
+date. The cost overrun is a separate problem. Cost was already over before that
+date, and the freight isn't in it, because change costs are held outside actual
+cost. Seeing which findings share a cause, and which one doesn't, is the reason
+to put the four side by side.
 
 ## Implementation
 
@@ -77,30 +78,31 @@ Thornmere LNG Compressor Station Retrofit, as of 2026-08-01
 
 COST / EVM (dashboard engine)
   SPI 0.85  CPI 0.91  EAC (original scope) $2,637,363  VAC -$237,363
-  SPI-based forecast finish: 2026-09-10   Revised budget (BAC + approved changes): $2,457,000
+  SPI-based finish, a cross-check: 2026-09-10   Revised budget (BAC + approved changes): $2,457,000
 
 SCHEDULE (schedule health engine)
-  Schedule Health Score: 38.3/100  Slip: +30d  Critical/near-critical: 66.7%
+  Forecast finish: 2026-09-02 (+30d)  Schedule Health Score: 38.3/100  Critical/near-critical: 66.7%
 
 CHANGE CONTROL (change engine)
-  Approved: $57,000  (-5d)   Pending: $22,000   Stale pending: 0
+  Approved: $57,000  (-5d, sum of individual estimates)   Pending: $22,000   Stale pending: 0
 
 RISK (risk trend engine)
-  Risk Trajectory Score: 83.3/100  Effective mitigations: 2/3
-  Exposure change: +0.0% (shared-risk basis for the score above; raw incl. register churn: +111.1%)
+  Open exposure: 18 -> 30 (+66.7%), first to latest snapshot
+  Open risks: 3, of which raised since the first snapshot: 3   Closed: 3
+  Mitigations judged effective: 0 of 1 old enough to judge
 ```
 
 This block is checked in CI against what the script actually prints (see `tests/test_readme_result.py`), so it can't quietly fall out of date.
 
-Followed by the Integrated Observations section connecting the four
-findings to the same root cause. A saved copy is generated alongside the
-chart: see [assets/report.md](assets/report.md).
+Followed by the commentary, which traces three of the four findings to the
+rotor and says why the cost overrun isn't one of them. A saved copy is
+generated alongside the chart: see [assets/report.md](assets/report.md).
 
 ## Screenshots
 
 **Four disciplines, one programme:** cost/EVM, current schedule by
-criticality, cumulative approved change cost, and portfolio risk exposure,
-all computed from the same underlying story.
+criticality, cumulative approved change cost, and open risk exposure,
+all computed from the same sample programme.
 
 ![Integrated summary](assets/integrated_summary.png)
 
@@ -110,11 +112,17 @@ all computed from the same underlying story.
   one of the four existing tools' unmodified logic. If a discipline's
   standalone tool has a limitation (see its own README), that limitation
   carries through here too.
-- The "Integrated Observations" are a written, human-composed narrative
-  connecting the four results, not an automated root-cause-detection
-  algorithm. It doesn't scale to a programme where the four disciplines
-  don't share an obvious common cause, that would need real correlation
-  analysis, which this deliberately doesn't attempt.
+- The commentary is written by a person, not produced by a root-cause
+  algorithm. It describes the sample programme only, so rewrite
+  `data/commentary.txt` or delete it when you use your own data. Without the
+  file, the report prints the figures alone.
+- Actual cost covers the original scope only. Change costs, approved or
+  pending, are not in it, so CPI and EAC don't include the air freight.
+- The change days (-5) are a plain sum of each change's own estimate, not a
+  time impact analysis. The 30-day slip comes from the schedule network.
+- The risk tracker's 0-100 trajectory score isn't shown. It needs risks that
+  are open in both the first and latest snapshots, and this programme has none
+  left: all three open risks were raised later.
 - One unified dataset drives all four engines; a real deployment would need
   this fed from each tool's actual system of record (P6/MS Project, the
   cost/ERP system, the RAID log, the change register) rather than one set
@@ -131,11 +139,12 @@ The hard part of this build wasn't writing new logic, there isn't any, it
 was designing one dataset that stays numerically honest across four
 different schemas at once: an aggregated monthly EVM timeseries, an
 activity-level CPM network, a change log, and a risk panel, all describing
-the same 30-day schedule slip and its downstream cost, change, and risk
-consequences without any of the four disagreeing with each other. That
-turned out to be a more realistic simulation of "does your data actually
-add up across your reporting" than anything in the four standalone tools,
-which is arguably the actual point of a reporting engine like this one.
+the same 30-day schedule slip and what followed from it. Up to version 1.2
+they didn't fully agree: the risk history never closed a risk the register
+had closed, and two freight risks stayed open after the freight had arrived.
+The tests now check the files against each other. "Does your data actually add
+up across your reporting" is arguably the actual point of a reporting engine
+like this one.
 
 ## Run it
 
@@ -146,7 +155,8 @@ python reporting_engine.py
 
 Swap in your own `data/*.csv` files (same schemas as the four standalone
 tools, see their READMEs) describing one real programme to point this at
-it. All four engines will run against whatever story the data actually
+it, and rewrite or delete `data/commentary.txt`, which is about the sample.
+All four engines will run against whatever story the data actually
 tells. The `BAC`/`PROJECT_START`/`STATUS_DATE` constants near the top of
 `reporting_engine.py` are this fictional programme's assumptions too, not
 read from the CSVs, so update those by hand as well. The planned finish used

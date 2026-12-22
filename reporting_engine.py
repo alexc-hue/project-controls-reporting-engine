@@ -8,7 +8,8 @@ fictional programme, and produces a single integrated status report.
 This adds no new analytical logic. It imports each tool's existing,
 already-published metrics module unchanged (see engines/) and runs them
 against one shared story, then reports what the four disciplines'
-independent computations say about the same programme, side by side.
+independent computations say about the same programme, side by side. The
+commentary under the figures is written by hand, in data/commentary.txt.
 
 Run:
     pip install -r requirements.txt
@@ -16,11 +17,13 @@ Run:
 """
 
 import os
+import textwrap
 from collections.abc import Callable
-from typing import NamedTuple
 
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
+import pandas as pd
 
 from engines import chart_style
 from engines.change import metrics as chg_metrics
@@ -82,8 +85,17 @@ def run_risk_engine():
     trajectory = risk_metrics.per_risk_trajectory(snapshots, latest)
     effectiveness = risk_metrics.mitigation_effectiveness(snapshots)
     score = risk_metrics.risk_trajectory_score(effectiveness, snapshots)
+    # Counts to print beside the exposure totals, so a rise can be read as
+    # risks added or risks getting worse. risk_trajectory_score's 0-100 figure
+    # isn't printed: it needs risks open in both the first and last snapshots.
+    still_open = trajectory[(trajectory["last_snapshot"] == latest) & (trajectory["trend"] != "Closed/Resolved")]
+    counts = {
+        "open": len(still_open),
+        "raised_since_first": int((still_open["first_snapshot"] > snapshots["snapshot_date"].min()).sum()),
+        "closed": int((trajectory["trend"] == "Closed/Resolved").sum()),
+    }
     return {"exposure_trend": exposure_trend, "trajectory": trajectory,
-            "effectiveness": effectiveness, "score": score}
+            "effectiveness": effectiveness, "score": score, "counts": counts}
 
 
 def _run_engine(label: str, files_needed: str, fn: Callable[[], dict]) -> dict:
@@ -111,48 +123,35 @@ def _run_engine(label: str, files_needed: str, fn: Callable[[], dict]) -> dict:
         ) from exc
 
 
-class IntegratedObservations(NamedTuple):
-    schedule: str
-    cost: str
-    risk: str
+COMMENTARY_FILE = "commentary.txt"
+COMMENTARY_NOTE = f"Written by hand for this programme, in data/{COMMENTARY_FILE}. Not computed."
 
 
-# Fixed narrative, not computed. It describes R01 (procurement capacity) in
-# data/risk_snapshots.csv, so update it if that data changes.
-RISK_OBSERVATION = (
-    "the procurement-capacity risk (R01) was flagged in March and had "
-    "escalated by April, before the rotor missed its baseline date. It was "
-    "still at the higher rating in May, after its mitigation due date, and "
-    "then left the register without being marked Closed. A register tracked "
-    "as a trend shows that; a single snapshot would not."
-)
+def load_commentary() -> list[tuple[str, str]]:
+    """(label, text) pairs from data/commentary.txt, or none if there is no
+    such file. What the four results have in common is a judgment somebody
+    makes, so it lives with the data it describes and not in the code, where
+    it would be printed about any programme."""
+    path = os.path.join(DATA_DIR, COMMENTARY_FILE)
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        lines = [line.strip() for line in f]
+    pairs = []
+    for line in lines:
+        if line and not line.startswith("#"):
+            label, separator, text = line.partition(": ")
+            pairs.append((label, text) if separator else ("Note", line))
+    return pairs
 
 
 def _forecast_str(forecast_finish) -> str:
     return forecast_finish.strftime("%Y-%m-%d") if forecast_finish is not None else "not yet forecastable"
 
 
-def _integrated_observations(dash_summary: dict, sched_score: dict, chg_stats: dict) -> IntegratedObservations:
-    """The schedule/cost observation sentences, shared by the console report
-    and the markdown writer so they can't drift out of sync with each other."""
-    schedule_obs = (
-        f"that single activity is the reason for the programme's entire "
-        f"{sched_score['slip_days']}-day slip, and {sched_score['pct_activities_critical_or_near']}% "
-        f"of activities, finished ones included, are critical or near-critical in the "
-        f"current schedule."
-    )
-    cost_obs = (
-        f"CPI has fallen to {dash_summary['cpi']:.2f} over the same window the delay "
-        f"unfolded, and {money(chg_stats['approved_cost_impact'])} of the approved change "
-        f"impact ({chg_stats['approved_schedule_days']:+d} net days) is the cost of "
-        f"responding to it, chiefly the expedited air-freight change that clawed "
-        f"back schedule at a cost."
-    )
-    return IntegratedObservations(schedule_obs, cost_obs, RISK_OBSERVATION)
-
-
-def print_report(dash: dict, sched: dict, chg: dict, rsk: dict, obs: IntegratedObservations) -> None:
+def print_report(dash: dict, sched: dict, chg: dict, rsk: dict, commentary: list[tuple[str, str]]) -> None:
     dash_summary, sched_score, chg_stats, risk_score = dash["summary"], sched["score"], chg["stats"], rsk["score"]
+    counts = rsk["counts"]
 
     print("=" * 68)
     print("INTEGRATED PROGRAMME STATUS REPORT")
@@ -165,57 +164,63 @@ def print_report(dash: dict, sched: dict, chg: dict, rsk: dict, obs: IntegratedO
     print("COST / EVM (dashboard engine)")
     print(f"  SPI {dash_summary['spi']:.2f}  CPI {dash_summary['cpi']:.2f}  EAC (original scope) {money(dash_summary['eac'])}  "
           f"VAC {money(dash_summary['vac'])}")
-    print(f"  SPI-based forecast finish: {forecast_str}   "
+    print(f"  SPI-based finish, a cross-check: {forecast_str}   "
           f"Revised budget (BAC + approved changes): {money(change_summary['revised_budget'])}")
     print()
     print("SCHEDULE (schedule health engine)")
-    print(f"  Schedule Health Score: {sched_score['total_score']}/100  "
-          f"Slip: {sched_score['slip_days']:+d}d  "
+    print(f"  Forecast finish: {_forecast_str(sched['current'].project_finish)} ({sched_score['slip_days']:+d}d)  "
+          f"Schedule Health Score: {sched_score['total_score']}/100  "
           f"Critical/near-critical: {sched_score['pct_activities_critical_or_near']}%")
     print()
     print("CHANGE CONTROL (change engine)")
     print(f"  Approved: {money(chg_stats['approved_cost_impact'])}  "
-          f"({chg_stats['approved_schedule_days']:+d}d)   "
+          f"({chg_stats['approved_schedule_days']:+d}d, sum of individual estimates)   "
           f"Pending: {money(chg_stats['pending_cost_exposure'])}   "
           f"Stale pending: {chg_stats['stale_pending_count']}")
     print()
     print("RISK (risk trend engine)")
-    print(f"  Risk Trajectory Score: {risk_score['total_score']}/100  "
-          f"Effective mitigations: {risk_score['effective_mitigations']}/{risk_score['assessable_mitigations']}")
-    print(f"  Exposure change: {risk_score['shared_exposure_pct_change']:+.1f}% (shared-risk basis for the "
-          f"score above; raw incl. register churn: {risk_score['exposure_pct_change']:+.1f}%)")
+    print(f"  Open exposure: {risk_score['first_total_exposure']} -> {risk_score['last_total_exposure']} "
+          f"({risk_score['exposure_pct_change']:+.1f}%), first to latest snapshot")
+    print(f"  Open risks: {counts['open']}, of which raised since the first snapshot: {counts['raised_since_first']}   "
+          f"Closed: {counts['closed']}")
+    print(f"  Mitigations judged effective: {risk_score['effective_mitigations']} of "
+          f"{risk_score['assessable_mitigations']} old enough to judge")
+    print()
 
-    print()
-    print("-" * 68)
-    print("INTEGRATED OBSERVATIONS")
-    print("-" * 68)
-    print()
-    print("One root cause is visible independently across all four disciplines: the")
-    print("compressor rotor procurement delay (activity P1, +30 days against baseline).")
-    print()
-    print(f"  - Schedule: {obs.schedule}")
-    print()
-    print(f"  - Cost: {obs.cost}")
-    print()
-    print(f"  - Risk: {obs.risk}")
-    print()
-    print("None of this is a new predictive model. It's the same four independent")
-    print("computations, run against the same programme, agreeing with each other.")
+    if commentary:
+        print("-" * 68)
+        print("COMMENTARY")
+        print(COMMENTARY_NOTE)
+        print("-" * 68)
+        print()
+        for label, text in commentary:
+            print(textwrap.fill(f"{label}: {text}", width=76))
+            print()
+
+
+# Past this many activities the names on the schedule panel would overlap.
+MAX_NAMED_ACTIVITIES = 30
 
 
 def chart_integrated_summary(dash: dict, sched: dict, chg: dict, rsk: dict) -> None:
-    fig, axes = plt.subplots(2, 2, figsize=(13, 9))
+    fig, axes = plt.subplots(2, 2, figsize=(14, 9))
 
     ax = axes[0, 0]
     ts = dash["ts"]
     actuals = dash_metrics.actuals_only(ts)
-    ax.plot(ts["period_label"].to_numpy(), ts["planned_value_cum"].to_numpy(),
+    # Figures are cumulative to the end of each month; the loader parses
+    # "2026-07" as the 1st.
+    month_end = pd.offsets.MonthEnd(0)
+    ax.plot((ts["period_label"] + month_end).to_numpy(), ts["planned_value_cum"].to_numpy(),
             label="Planned (PV)", color=chart_style.SERIES_1, linewidth=2)
-    ax.plot(actuals["period_label"].to_numpy(), actuals["earned_value_cum"].to_numpy(),
+    ax.plot((actuals["period_label"] + month_end).to_numpy(), actuals["earned_value_cum"].to_numpy(),
             label="Earned (EV)", color=chart_style.SERIES_2, linewidth=2, marker="o", markersize=4)
-    ax.plot(actuals["period_label"].to_numpy(), actuals["actual_cost_cum"].to_numpy(),
+    ax.plot((actuals["period_label"] + month_end).to_numpy(), actuals["actual_cost_cum"].to_numpy(),
             label="Actual (AC)", color=chart_style.SERIES_3, linewidth=2, marker="o", markersize=4)
-    ax.set_title("Cost / EVM")
+    ax.set_title("Cost / EVM (cumulative, at month end)")
+    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x / 1e6:.1f}M"))
+    ax.xaxis.set_major_locator(mdates.MonthLocator(bymonthday=-1, interval=max(1, len(ts) // 10)))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
     ax.legend(fontsize=8)
     ax.grid(color=chart_style.GRID, linewidth=0.6)
     ax.tick_params(axis="x", rotation=30)
@@ -230,10 +235,15 @@ def chart_integrated_summary(dash: dict, sched: dict, chg: dict, rsk: dict) -> N
     start_num = mdates.date2num(ordered["current_start"])
     ax.barh(range(len(ordered)), mdates.date2num(ordered["current_finish"]) - start_num, left=start_num,
             color=[colors[t] for t in tags], height=0.6)
-    ax.set_yticks([])
+    if len(ordered) <= MAX_NAMED_ACTIVITIES:
+        ax.set_yticks(range(len(ordered)))
+        ax.set_yticklabels(ordered["activity_name"], fontsize=7)
+    else:
+        ax.set_yticks([])
+    ax.invert_yaxis()  # first activity at the top, as on a bar chart from P6
     ax.set_title("Schedule (current, colored by criticality)")
     handles = [plt.Rectangle((0, 0), 1, 1, color=c, label=k) for k, c in colors.items()]
-    ax.legend(handles=handles, loc="lower right", fontsize=7)
+    ax.legend(handles=handles, loc="lower left", fontsize=7)
     ax.xaxis_date()
     ax.tick_params(axis="x", rotation=30)
 
@@ -244,6 +254,7 @@ def chart_integrated_summary(dash: dict, sched: dict, chg: dict, rsk: dict) -> N
     ax.scatter(cum["date_decided"].to_numpy(), cum["cum_cost"].to_numpy(), color=chart_style.SERIES_1, s=20)
     ax.axhline(0, color=chart_style.INK, linewidth=0.8, alpha=0.6)
     ax.set_title("Cumulative Approved Change Cost")
+    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: money(x)))
     ax.grid(color=chart_style.GRID, linewidth=0.6)
     ax.tick_params(axis="x", rotation=30)
 
@@ -251,7 +262,7 @@ def chart_integrated_summary(dash: dict, sched: dict, chg: dict, rsk: dict) -> N
     trend = rsk["exposure_trend"]
     ax.plot(trend["snapshot_date"].to_numpy(), trend["total_exposure"].to_numpy(),
             color=chart_style.SERIES_1, linewidth=2, marker="o")
-    ax.set_title("Portfolio Risk Exposure")
+    ax.set_title("Open Risk Exposure (sum of probability x impact)")
     ax.grid(color=chart_style.GRID, linewidth=0.6)
     ax.tick_params(axis="x", rotation=30)
 
@@ -263,8 +274,9 @@ def chart_integrated_summary(dash: dict, sched: dict, chg: dict, rsk: dict) -> N
     plt.close(fig)
 
 
-def write_report_markdown(dash: dict, sched: dict, chg: dict, rsk: dict, obs: IntegratedObservations) -> None:
+def write_report_markdown(dash: dict, sched: dict, chg: dict, rsk: dict, commentary: list[tuple[str, str]]) -> None:
     dash_summary, sched_score, chg_stats, risk_score = dash["summary"], sched["score"], chg["stats"], rsk["score"]
+    counts = rsk["counts"]
     forecast_finish, change_summary = dash["forecast_finish"], dash["change_summary"]
     forecast_str = _forecast_str(forecast_finish)
     lines = [
@@ -275,25 +287,24 @@ def write_report_markdown(dash: dict, sched: dict, chg: dict, rsk: dict, obs: In
         "| Discipline | Headline |",
         "|---|---|",
         f"| Cost / EVM | SPI {dash_summary['spi']:.2f}, CPI {dash_summary['cpi']:.2f}, EAC (original scope) {money(dash_summary['eac'])} |",
-        f"| Forecast (SPI-based) | Finish {forecast_str}, revised budget {money(change_summary['revised_budget'])} |",
-        f"| Schedule | Health Score {sched_score['total_score']}/100, slip {sched_score['slip_days']:+d}d |",
-        f"| Change Control | Approved {money(chg_stats['approved_cost_impact'])} ({chg_stats['approved_schedule_days']:+d}d) |",
-        f"| Risk | Trajectory Score {risk_score['total_score']}/100, exposure {risk_score['shared_exposure_pct_change']:+.1f}% "
-        f"(basis for score; raw incl. churn {risk_score['exposure_pct_change']:+.1f}%) |",
-        "",
-        "## Integrated Observations",
-        "",
-        "One root cause is visible independently across all four disciplines: the "
-        "compressor rotor procurement delay (activity P1, +30 days against baseline).",
-        "",
-        f"- **Schedule:** {obs.schedule}",
-        f"- **Cost:** {obs.cost}",
-        f"- **Risk:** {obs.risk}",
-        "",
-        "No new predictive model. The same four independent computations, run against "
-        "the same programme, agreeing with each other.",
+        f"| Cost cross-checks | SPI-based finish {forecast_str}, revised budget (BAC + approved changes) "
+        f"{money(change_summary['revised_budget'])} |",
+        f"| Schedule | Forecast finish {_forecast_str(sched['current'].project_finish)} "
+        f"({sched_score['slip_days']:+d}d), Health Score {sched_score['total_score']}/100 |",
+        f"| Change Control | Approved {money(chg_stats['approved_cost_impact'])} "
+        f"({chg_stats['approved_schedule_days']:+d}d, sum of individual estimates), "
+        f"pending {money(chg_stats['pending_cost_exposure'])} |",
+        f"| Risk | Open exposure {risk_score['first_total_exposure']} -> {risk_score['last_total_exposure']} "
+        f"({risk_score['exposure_pct_change']:+.1f}%), {counts['open']} open "
+        f"({counts['raised_since_first']} raised since the first snapshot), {counts['closed']} closed, "
+        f"{risk_score['effective_mitigations']} of {risk_score['assessable_mitigations']} mitigations judged "
+        f"effective |",
         "",
     ]
+    if commentary:
+        lines += ["## Commentary", "", f"*{COMMENTARY_NOTE}*", ""]
+        lines += [f"- **{label}:** {text}" for label, text in commentary]
+        lines.append("")
     with open(os.path.join(ASSETS_DIR, "report.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
 
@@ -310,11 +321,11 @@ def main() -> None:
     )
     chg_result = _run_engine("change", "change_log.csv", run_change_engine)
     rsk_result = _run_engine("risk", "risk_snapshots.csv", run_risk_engine)
-    obs = _integrated_observations(dash_result["summary"], sched_result["score"], chg_result["stats"])
+    commentary = load_commentary()
 
-    print_report(dash_result, sched_result, chg_result, rsk_result, obs)
+    print_report(dash_result, sched_result, chg_result, rsk_result, commentary)
     chart_integrated_summary(dash_result, sched_result, chg_result, rsk_result)
-    write_report_markdown(dash_result, sched_result, chg_result, rsk_result, obs)
+    write_report_markdown(dash_result, sched_result, chg_result, rsk_result, commentary)
 
     print("-" * 68)
     print(f"Integrated chart and report.md saved to {ASSETS_DIR}")
